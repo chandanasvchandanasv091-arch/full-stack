@@ -1,0 +1,809 @@
+{% extends "base.html" %}
+
+{% block title %}Face Recognition Enrollment - Smart Attendance System{% endblock %}
+
+{% block extra_css %}
+<style>
+    .face-recognition-container {
+        max-width: 800px;
+        margin: 30px auto;
+        padding: 30px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 15px;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        color: white;
+    }
+
+    .face-recognition-container h2 {
+        text-align: center;
+        margin-bottom: 30px;
+        font-size: 2em;
+        text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+    }
+
+    .enrollment-section {
+        background: rgba(255,255,255,0.1);
+        padding: 20px;
+        border-radius: 10px;
+        margin-bottom: 20px;
+        backdrop-filter: blur(10px);
+    }
+
+    .enrollment-section h3 {
+        margin-top: 0;
+        margin-bottom: 15px;
+        display: flex;
+        align-items: center;
+    }
+
+    .enrollment-section h3 i {
+        margin-right: 10px;
+        font-size: 1.3em;
+    }
+
+    .camera-container {
+        position: relative;
+        width: 100%;
+        max-width: 500px;
+        margin: 0 auto;
+        background: black;
+        border-radius: 10px;
+        overflow: hidden;
+        margin-bottom: 20px;
+    }
+
+    #camera-stream {
+        width: 100%;
+        display: block;
+        max-height: 400px;
+    }
+
+    .camera-controls {
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+        flex-wrap: wrap;
+        margin: 15px 0;
+    }
+
+    .btn-custom {
+        padding: 12px 24px;
+        border: none;
+        border-radius: 8px;
+        font-size: 1em;
+        font-weight: bold;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .btn-primary-custom {
+        background: #ff6b6b;
+        color: white;
+    }
+
+    .btn-primary-custom:hover {
+        background: #ff5252;
+        transform: translateY(-2px);
+        box-shadow: 0 5px 20px rgba(255, 107, 107, 0.4);
+    }
+
+    .btn-success-custom {
+        background: #51cf66;
+        color: white;
+    }
+
+    .btn-success-custom:hover {
+        background: #40c057;
+        transform: translateY(-2px);
+        box-shadow: 0 5px 20px rgba(81, 207, 102, 0.4);
+    }
+
+    .btn-secondary-custom {
+        background: rgba(255,255,255,0.2);
+        color: white;
+    }
+
+    .btn-secondary-custom:hover {
+        background: rgba(255,255,255,0.3);
+    }
+
+    .file-upload {
+        position: relative;
+        display: inline-block;
+        width: 100%;
+    }
+
+    .file-upload input[type="file"] {
+        display: none;
+    }
+
+    .file-upload-label {
+        display: block;
+        padding: 15px;
+        background: rgba(255,255,255,0.2);
+        border-radius: 8px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .file-upload-label:hover {
+        background: rgba(255,255,255,0.3);
+    }
+
+    .file-name {
+        margin-top: 10px;
+        font-size: 0.9em;
+        opacity: 0.9;
+    }
+
+    .preview-image {
+        max-width: 100%;
+        max-height: 300px;
+        border-radius: 10px;
+        margin: 15px 0;
+    }
+
+    .status-message {
+        padding: 15px;
+        border-radius: 8px;
+        margin: 15px 0;
+        display: none;
+    }
+
+    .status-message.success {
+        background: rgba(81, 207, 102, 0.3);
+        color: #51cf66;
+        border-left: 4px solid #51cf66;
+        display: block;
+    }
+
+    .status-message.error {
+        background: rgba(255, 107, 107, 0.3);
+        color: #ff6b6b;
+        border-left: 4px solid #ff6b6b;
+        display: block;
+    }
+
+    .status-message.info {
+        background: rgba(102, 126, 234, 0.3);
+        color: #667eea;
+        border-left: 4px solid #667eea;
+        display: block;
+    }
+
+    .progress-bar {
+        width: 100%;
+        height: 4px;
+        background: rgba(255,255,255,0.2);
+        border-radius: 2px;
+        overflow: hidden;
+        margin: 10px 0;
+    }
+
+    .progress-fill {
+        height: 100%;
+        background: #51cf66;
+        width: 0%;
+        transition: width 0.3s ease;
+    }
+
+    .enrollment-status {
+        background: rgba(0,0,0,0.2);
+        padding: 15px;
+        border-radius: 8px;
+        margin-top: 20px;
+        font-size: 0.95em;
+    }
+
+    .enrollment-status .status-item {
+        display: flex;
+        align-items: center;
+        margin: 8px 0;
+    }
+
+    .enrollment-status .status-icon {
+        width: 25px;
+        height: 25px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-right: 12px;
+        font-weight: bold;
+        font-size: 0.8em;
+    }
+
+    .enrollment-status .status-icon.pending {
+        background: rgba(255,255,255,0.2);
+        color: white;
+    }
+
+    .enrollment-status .status-icon.success {
+        background: #51cf66;
+        color: white;
+    }
+
+    .enrollment-status .status-icon.error {
+        background: #ff6b6b;
+        color: white;
+    }
+
+    .attendance-section {
+        margin-top: 30px;
+    }
+
+    .loading-spinner {
+        display: inline-block;
+        width: 20px;
+        height: 20px;
+        border: 3px solid rgba(255,255,255,0.3);
+        border-radius: 50%;
+        border-top-color: white;
+        animation: spin 1s ease-in-out infinite;
+    }
+
+    @keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+
+    .tab-buttons {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+        border-bottom: 2px solid rgba(255,255,255,0.2);
+    }
+
+    .tab-btn {
+        background: none;
+        border: none;
+        color: white;
+        padding: 12px 20px;
+        cursor: pointer;
+        font-size: 1em;
+        font-weight: bold;
+        border-bottom: 3px solid transparent;
+        transition: all 0.3s ease;
+    }
+
+    .tab-btn.active {
+        border-bottom-color: #51cf66;
+        color: #51cf66;
+    }
+
+    .tab-btn:hover:not(.active) {
+        opacity: 0.7;
+    }
+
+    .tab-content {
+        display: none;
+    }
+
+    .tab-content.active {
+        display: block;
+    }
+
+    .confidence-display {
+        font-size: 1.2em;
+        font-weight: bold;
+        margin: 10px 0;
+    }
+
+    .confidence-bar {
+        width: 100%;
+        height: 30px;
+        background: rgba(0,0,0,0.2);
+        border-radius: 15px;
+        overflow: hidden;
+        margin: 10px 0;
+    }
+
+    .confidence-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #ff6b6b, #ffa500, #51cf66);
+        width: 0%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: bold;
+        font-size: 0.8em;
+        transition: width 0.3s ease;
+    }
+
+    .course-selector {
+        margin-bottom: 20px;
+    }
+
+    .course-selector label {
+        display: block;
+        margin-bottom: 8px;
+        font-weight: bold;
+    }
+
+    .course-selector select {
+        width: 100%;
+        padding: 10px;
+        border-radius: 8px;
+        border: none;
+        background: rgba(255,255,255,0.2);
+        color: white;
+        font-size: 1em;
+    }
+
+    .course-selector select option {
+        background: #333;
+        color: white;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="face-recognition-container">
+    <h2>🔐 Face Recognition System</h2>
+
+    <div class="tab-buttons">
+        <button class="tab-btn active" onclick="switchTab('enrollment')">📸 Enrollment</button>
+        <button class="tab-btn" onclick="switchTab('attendance')">✓ Mark Attendance</button>
+    </div>
+
+    <!-- Enrollment Tab -->
+    <div id="enrollment" class="tab-content active">
+        <div class="enrollment-section">
+            <h3><i class="fas fa-camera"></i>Live Camera Enrollment</h3>
+            <div class="camera-container">
+                <video id="camera-stream" playsinline autoplay></video>
+            </div>
+            <canvas id="canvas" style="display: none;"></canvas>
+            
+            <div class="camera-controls">
+                <button class="btn-custom btn-primary-custom" onclick="startCamera()">
+                    <i class="fas fa-video"></i> Start Camera
+                </button>
+                <button class="btn-custom btn-success-custom" onclick="captureFromCamera()">
+                    <i class="fas fa-camera"></i> Capture Photo
+                </button>
+                <button class="btn-custom btn-secondary-custom" onclick="stopCamera()">
+                    <i class="fas fa-stop"></i> Stop Camera
+                </button>
+            </div>
+        </div>
+
+        <div class="enrollment-section">
+            <h3><i class="fas fa-file-upload"></i>Upload Face Photo</h3>
+            <div class="file-upload">
+                <input type="file" id="face-image-input" accept="image/*" onchange="handleFileSelect(event)">
+                <label class="file-upload-label" for="face-image-input">
+                    <i class="fas fa-cloud-upload-alt"></i> Click or drag to upload face photo
+                    <div class="file-name" id="file-name"></div>
+                </label>
+            </div>
+            <img id="preview-image" class="preview-image" style="display: none;">
+        </div>
+
+        <div class="enrollment-section">
+            <div id="enrollment-status" class="enrollment-status" style="display: none;">
+                <div class="status-item">
+                    <div class="status-icon pending">1</div>
+                    <span>Image uploaded</span>
+                </div>
+                <div class="status-item">
+                    <div class="status-icon pending">2</div>
+                    <span>Face detected</span>
+                </div>
+                <div class="status-item">
+                    <div class="status-icon pending">3</div>
+                    <span>Face encoded</span>
+                </div>
+                <div class="status-item">
+                    <div class="status-icon pending">4</div>
+                    <span>Enrollment complete</span>
+                </div>
+            </div>
+
+            <div id="status-message" class="status-message"></div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress-fill"></div>
+            </div>
+
+            <button class="btn-custom btn-success-custom" onclick="enrollStudent()" style="width: 100%; justify-content: center;">
+                <i class="fas fa-check-circle"></i> Enroll My Face
+            </button>
+        </div>
+    </div>
+
+    <!-- Attendance Tab -->
+    <div id="attendance" class="tab-content">
+        <div class="enrollment-section">
+            <h3><i class="fas fa-graduation-cap"></i>Select Course</h3>
+            <div class="course-selector">
+                <label for="course-select">Choose a course:</label>
+                <select id="course-select">
+                    <option value="">Loading courses...</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="enrollment-section">
+            <h3><i class="fas fa-camera"></i>Capture Your Face</h3>
+            <div class="camera-container">
+                <video id="attendance-camera" playsinline autoplay></video>
+            </div>
+            <canvas id="attendance-canvas" style="display: none;"></canvas>
+            
+            <div class="camera-controls">
+                <button class="btn-custom btn-primary-custom" onclick="startAttendanceCamera()">
+                    <i class="fas fa-video"></i> Start Camera
+                </button>
+                <button class="btn-custom btn-success-custom" onclick="captureAttendance()">
+                    <i class="fas fa-camera"></i> Capture & Verify
+                </button>
+                <button class="btn-custom btn-secondary-custom" onclick="stopAttendanceCamera()">
+                    <i class="fas fa-stop"></i> Stop Camera
+                </button>
+            </div>
+        </div>
+
+        <div class="enrollment-section">
+            <div id="attendance-status-message" class="status-message"></div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="attendance-progress-fill"></div>
+            </div>
+
+            <div id="student-info" style="display: none; background: rgba(0,0,0,0.2); padding: 15px; border-radius: 8px;">
+                <h4>Verified Student</h4>
+                <p><strong>Name:</strong> <span id="verified-name"></span></p>
+                <p><strong>Email:</strong> <span id="verified-email"></span></p>
+                <div class="confidence-display">
+                    Confidence: <span id="verified-confidence"></span>%
+                </div>
+                <div class="confidence-bar">
+                    <div class="confidence-fill" id="confidence-fill"></div>
+                </div>
+                <button class="btn-custom btn-success-custom" onclick="confirmAttendance()" style="width: 100%; justify-content: center;">
+                    <i class="fas fa-check"></i> Confirm Attendance
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const API_BASE = '/api/students/';
+    const CURRENT_STUDENT_ID = {{ user_id }};
+    let currentImageData = null;
+    let verifiedStudentId = null;
+    let enrollmentInProgress = false;
+
+    // Tab switching
+    function switchTab(tabName) {
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+        
+        document.getElementById(tabName).classList.add('active');
+        event.target.classList.add('active');
+
+        if (tabName === 'enrollment') {
+            stopAttendanceCamera();
+        } else {
+            stopCamera();
+            loadCourses();
+        }
+    }
+
+    // Load courses for attendance
+    function loadCourses() {
+        fetch('/api/courses/')
+            .then(response => response.json())
+            .then(data => {
+                const select = document.getElementById('course-select');
+                select.innerHTML = '<option value="">Select a course</option>';
+                data.forEach(course => {
+                    const option = document.createElement('option');
+                    option.value = course.id;
+                    option.textContent = `${course.name} (${course.code})`;
+                    select.appendChild(option);
+                });
+            })
+            .catch(error => {
+                console.error('Error loading courses:', error);
+                showMessage('attendance', 'Error loading courses', 'error');
+            });
+    }
+
+    // Camera functions
+    function startCamera() {
+        navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } })
+            .then(stream => {
+                const video = document.getElementById('camera-stream');
+                video.srcObject = stream;
+            })
+            .catch(error => {
+                console.error('Error accessing camera:', error);
+                showMessage('enrollment', 'Cannot access camera. Please check permissions.', 'error');
+            });
+    }
+
+    function stopCamera() {
+        const video = document.getElementById('camera-stream');
+        if (video.srcObject) {
+            video.srcObject.getTracks().forEach(track => track.stop());
+        }
+    }
+
+    function captureFromCamera() {
+        const video = document.getElementById('camera-stream');
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        ctx.drawImage(video, 0, 0);
+        
+        canvas.toBlob(blob => {
+            const file = new File([blob], 'camera-capture.jpg', { type: 'image/jpeg' });
+            handleFileSelect({ target: { files: [file] } });
+        });
+    }
+
+    function startAttendanceCamera() {
+        navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } })
+            .then(stream => {
+                const video = document.getElementById('attendance-camera');
+                video.srcObject = stream;
+            })
+            .catch(error => {
+                console.error('Error accessing camera:', error);
+                showMessage('attendance', 'Cannot access camera. Please check permissions.', 'error');
+            });
+    }
+
+    function stopAttendanceCamera() {
+        const video = document.getElementById('attendance-camera');
+        if (video.srcObject) {
+            video.srcObject.getTracks().forEach(track => track.stop());
+        }
+    }
+
+    function captureAttendance() {
+        const video = document.getElementById('attendance-camera');
+        const canvas = document.getElementById('attendance-canvas');
+        const ctx = canvas.getContext('2d');
+        
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        ctx.drawImage(video, 0, 0);
+        
+        canvas.toBlob(blob => {
+            verifyFace(blob);
+        });
+    }
+
+    // File handling
+    function handleFileSelect(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        document.getElementById('file-name').textContent = file.name;
+        
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            const preview = document.getElementById('preview-image');
+            preview.src = e.target.result;
+            preview.style.display = 'block';
+            currentImageData = e.target.result;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    // Enrollment
+    function enrollStudent() {
+        if (!currentImageData) {
+            showMessage('enrollment', 'Please select or capture a face image first', 'error');
+            return;
+        }
+
+        if (!CURRENT_STUDENT_ID) {
+            showMessage('enrollment', 'Error: Student ID not found. Please contact administrator.', 'error');
+            return;
+        }
+
+        if (enrollmentInProgress) {
+            showMessage('enrollment', 'Enrollment already in progress...', 'info');
+            return;
+        }
+
+        enrollmentInProgress = true;
+        updateProgress('enrollment', 25);
+        showMessage('enrollment', '📸 Processing image...', 'info');
+
+        // Convert base64 to blob
+        fetch(currentImageData)
+            .then(res => res.blob())
+            .then(blob => {
+                const formData = new FormData();
+                formData.append('face_image', blob, 'face.jpg');
+
+                updateProgress('enrollment', 50);
+                showMessage('enrollment', '🔍 Detecting face...', 'info');
+
+                return fetch(`${API_BASE}${CURRENT_STUDENT_ID}/enroll_face/`, {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-CSRFToken': getCsrfToken()
+                    },
+                    credentials: 'same-origin'
+                });
+            })
+            .then(response => {
+                console.log('Response status:', response.status);
+                return response.json();
+            })
+            .then(data => {
+                console.log('Response data:', data);
+                if (data.success) {
+                    updateProgress('enrollment', 100);
+                    showMessage('enrollment', '✅ ' + data.message, 'success');
+                    
+                    setTimeout(() => {
+                        currentImageData = null;
+                        document.getElementById('preview-image').style.display = 'none';
+                        document.getElementById('face-image-input').value = '';
+                        document.getElementById('file-name').textContent = '';
+                        enrollmentInProgress = false;
+                        updateProgress('enrollment', 0);
+                    }, 2000);
+                } else {
+                    showMessage('enrollment', '❌ ' + (data.error || 'Enrollment failed'), 'error');
+                    enrollmentInProgress = false;
+                    updateProgress('enrollment', 0);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showMessage('enrollment', '❌ Error: ' + error.message, 'error');
+                enrollmentInProgress = false;
+                updateProgress('enrollment', 0);
+            });
+    }
+
+    // Face verification
+    function verifyFace(blob) {
+        updateProgress('attendance', 25);
+        showMessage('attendance', '🔍 Verifying face...', 'info');
+
+        const formData = new FormData();
+        formData.append('face_image', blob, 'verification.jpg');
+
+        fetch(`${API_BASE}verify_face/`, {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-CSRFToken': getCsrfToken()
+            },
+            credentials: 'same-origin'
+        })
+        .then(response => response.json())
+        .then(data => {
+            updateProgress('attendance', 50);
+
+            if (data.matched) {
+                updateProgress('attendance', 100);
+                showMessage('attendance', '✅ Face verified successfully!', 'success');
+                
+                const student = data.student;
+                verifiedStudentId = student.id;
+                
+                document.getElementById('verified-name').textContent = student.first_name + ' ' + student.last_name;
+                document.getElementById('verified-email').textContent = student.email;
+                document.getElementById('verified-confidence').textContent = data.confidence;
+                
+                const confidence = data.confidence;
+                document.getElementById('confidence-fill').style.width = confidence + '%';
+                document.getElementById('confidence-fill').textContent = confidence.toFixed(1) + '%';
+                
+                document.getElementById('student-info').style.display = 'block';
+            } else {
+                showMessage('attendance', '❌ ' + data.message, 'error');
+                document.getElementById('student-info').style.display = 'none';
+            }
+            updateProgress('attendance', 0);
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showMessage('attendance', '❌ Error: ' + error.message, 'error');
+            updateProgress('attendance', 0);
+        });
+    }
+
+    // Confirm attendance
+    function confirmAttendance() {
+        const courseId = document.getElementById('course-select').value;
+        
+        if (!courseId) {
+            showMessage('attendance', 'Please select a course first', 'error');
+            return;
+        }
+
+        if (!verifiedStudentId) {
+            showMessage('attendance', 'Please verify your face first', 'error');
+            return;
+        }
+
+        updateProgress('attendance', 50);
+        showMessage('attendance', '📝 Marking attendance...', 'info');
+
+        fetch(`${API_BASE}${verifiedStudentId}/mark_attendance_biometric/`, {
+            method: 'POST',
+            headers: { 
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCsrfToken()
+            },
+            body: JSON.stringify({ course_id: courseId }),
+            credentials: 'same-origin'
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                updateProgress('attendance', 100);
+                showMessage('attendance', '✅ ' + data.message, 'success');
+                
+                setTimeout(() => {
+                    document.getElementById('student-info').style.display = 'none';
+                    document.getElementById('course-select').value = '';
+                    verifiedStudentId = null;
+                    startAttendanceCamera();
+                }, 2000);
+            } else {
+                showMessage('attendance', '❌ ' + (data.error || 'Error marking attendance'), 'error');
+            }
+            updateProgress('attendance', 0);
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showMessage('attendance', '❌ Error: ' + error.message, 'error');
+            updateProgress('attendance', 0);
+        });
+    }
+
+    // Utility functions
+    function showMessage(tab, message, type) {
+        const msgEl = document.getElementById(tab + '-status-message');
+        msgEl.textContent = message;
+        msgEl.className = 'status-message ' + type;
+    }
+
+    function updateProgress(tab, value) {
+        document.getElementById(tab + '-progress-fill').style.width = value + '%';
+    }
+
+    function getCsrfToken() {
+        const name = 'csrftoken';
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    // Initialize
+    window.addEventListener('load', () => {
+        if (!CURRENT_STUDENT_ID) {
+            showMessage('enrollment', 'Error: Could not identify student. Please log in again.', 'error');
+        }
+        loadCourses();
+    });
+</script>
+
+{% endblock %}

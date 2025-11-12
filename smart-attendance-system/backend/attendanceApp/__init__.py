@@ -1,0 +1,1 @@
+# This file is used to mark the attendanceApp directory as a Python package.

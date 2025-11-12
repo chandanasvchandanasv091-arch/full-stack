@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Dashboard - Smart Attendance System{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <h1>Welcome to the Smart Attendance System</h1>
+    <div class="metrics">
+        <div class="metric">
+            <h2>Total Students</h2>
+            <p>{{ total_students }}</p>
+        </div>
+        <div class="metric">
+            <h2>Total Classes</h2>
+            <p>{{ total_classes }}</p>
+        </div>
+        <div class="metric">
+            <h2>Total Attendance Records</h2>
+            <p>{{ total_attendance }}</p>
+        </div>
+    </div>
+    <div class="navigation">
+        <h2>Navigation</h2>
+        <ul>
+            <li><a href="{% url 'attendance_list' %}">View Attendance List</a></li>
+            <li><a href="{% url 'reports' %}">Generate Reports</a></li>
+            <li><a href="{% url 'mark_attendance' %}">Mark Attendance</a></li>
+        </ul>
+    </div>
+</div>
+{% endblock %}
